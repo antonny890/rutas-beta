@@ -1,23 +1,30 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { TransitRoute, BusStop } from '../../types';
+import { estimateStopEtas } from '../../utils/geoUtils';
 import {
   Route as RouteIcon,
   Clock,
   Navigation,
-  MapPin,
   ChevronRight,
-  Filter,
-  CheckCircle2,
   Bus,
 } from 'lucide-react';
 
 export const RoutesCatalog: React.FC = () => {
-  const { routes, selectedRoute, setSelectedRoute, setActiveTab, showToast, buses } = useApp();
+  const {
+    routes,
+    selectedRoute,
+    setSelectedRoute,
+    setRouteFilterId,
+    setActiveTab,
+    showToast,
+    buses,
+  } = useApp();
   const [filterCategory, setFilterCategory] = useState<'Todos' | 'Troncal' | 'Alimentadora'>('Todos');
   const [searchQuery, setSearchQuery] = useState('');
 
   const filteredRoutes = routes.filter((route) => {
+    if (route.isActive === false) return false;
     const matchesCategory = filterCategory === 'Todos' || route.category === filterCategory;
     const matchesSearch =
       route.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -28,6 +35,7 @@ export const RoutesCatalog: React.FC = () => {
 
   const handleSelectRoute = (route: TransitRoute) => {
     setSelectedRoute(route);
+    setRouteFilterId(route.id);
     showToast(`Visualizando trazado de ${route.code} en mapa`, 'info');
   };
 
@@ -44,27 +52,25 @@ export const RoutesCatalog: React.FC = () => {
               Catálogo de Rutas Oficiales
             </h2>
             <p className="text-xs text-slate-500">
-              SIT Arequipa · SRS RF-3.2 Rutas y Paraderos
+              Red troncal y alimentadora SIT Arequipa con tiempos de llegada
             </p>
           </div>
         </div>
 
-        {/* Search Input */}
         <input
           type="text"
           placeholder="Buscar por ruta o paradero (ej. Zamácola, C-1)..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full text-xs bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500 mb-2.5"
+          className="w-full min-h-[44px] text-xs bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500 mb-2.5"
         />
 
-        {/* Category Filter Buttons (Allowed functional interactive filter controls) */}
-        <div className="flex items-center gap-1.5 p-1 bg-slate-200/60 rounded-xl text-xs font-semibold">
+        <div className="flex items-center gap-1 p-1 bg-slate-200/60 rounded-xl text-xs font-semibold">
           {(['Todos', 'Troncal', 'Alimentadora'] as const).map((cat) => (
             <button
               key={cat}
               onClick={() => setFilterCategory(cat)}
-              className={`flex-1 py-1.5 px-2 rounded-lg text-center transition-all ${
+              className={`flex-1 min-h-[38px] py-1.5 px-2 rounded-lg text-center whitespace-nowrap transition-all ${
                 filterCategory === cat
                   ? 'bg-white text-slate-900 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
@@ -80,7 +86,7 @@ export const RoutesCatalog: React.FC = () => {
       <div className="p-4 space-y-3">
         {filteredRoutes.map((route) => {
           const isSelected = selectedRoute?.id === route.id;
-          const activeUnitsOnRoute = buses.filter((b) => b.routeId === route.id);
+          const activeUnitsOnRoute = buses.filter((b) => b.routeId === route.id && b.isOnline);
 
           return (
             <div
@@ -92,7 +98,6 @@ export const RoutesCatalog: React.FC = () => {
                   : 'border-slate-200 bg-white hover:border-slate-300 hover:shadow-xs'
               }`}
             >
-              {/* Route code & category */}
               <div className="flex items-center justify-between gap-2 mb-2">
                 <div className="flex items-center gap-2">
                   <span
@@ -107,21 +112,19 @@ export const RoutesCatalog: React.FC = () => {
                 </div>
 
                 <div className="flex items-center gap-1.5 text-xs">
-                  <span className="text-slate-500 flex items-center gap-1">
+                  <span className="text-slate-500 flex items-center gap-1 tabular-nums">
                     <Bus className="w-3.5 h-3.5 text-sky-600" />
-                    <b>{activeUnitsOnRoute.length}</b> buses
+                    <b>{activeUnitsOnRoute.length}</b> en servicio
                   </span>
                 </div>
               </div>
 
-              {/* Route Name */}
               <h3 className="font-bold text-slate-900 text-sm mb-2 leading-snug">
                 {route.name}
               </h3>
 
-              {/* Metrics metadata (Clean unboxed inline metadata according to frontend constitution) */}
-              <div className="flex flex-wrap items-center gap-y-1 gap-x-2 text-[11px] text-slate-500 mb-3">
-                <span className="flex items-center gap-1">
+              <div className="flex flex-wrap items-center gap-y-1 gap-x-2 text-[11px] text-slate-500 mb-1">
+                <span className="flex items-center gap-1 tabular-nums">
                   <Navigation className="w-3 h-3 text-slate-400" />
                   {route.lengthKm} km
                 </span>
@@ -131,34 +134,53 @@ export const RoutesCatalog: React.FC = () => {
                   cada {route.frequencyMinutes}
                 </span>
                 <span aria-hidden="true">·</span>
-                <span>Tarifa ref: S/ {route.fixedFare.toFixed(2)}</span>
+                <span className="tabular-nums">Ref: S/ {route.fixedFare.toFixed(2)}</span>
               </div>
 
-              {/* Stops list preview if selected */}
+              {/* Stops & Live ETAs */}
               {isSelected && (
-                <div className="mt-3 pt-3 border-t border-sky-100/80 space-y-2 animate-in fade-in duration-200">
+                <div className="mt-3 pt-3 border-t border-sky-100/80 space-y-2">
                   <span className="text-[11px] font-bold text-sky-900 uppercase tracking-wider block">
-                    Secuencia de Paraderos Autorizados ({route.stops.length}):
+                    Paraderos Autorizados y Próximo Bus ({route.stops.length})
                   </span>
 
-                  <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
-                    {route.stops.map((stop: BusStop) => (
-                      <div
-                        key={stop.id}
-                        className="flex items-center gap-2 p-1.5 rounded-lg bg-white border border-slate-100 text-xs text-slate-700"
-                      >
-                        <span
-                          className="w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-bold text-white shrink-0"
-                          style={{ backgroundColor: route.color }}
+                  <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
+                    {route.stops.map((stop: BusStop) => {
+                      const etas = estimateStopEtas(stop, route.id, buses);
+                      const nextEta = etas[0];
+
+                      return (
+                        <div
+                          key={stop.id}
+                          className="flex items-center gap-2 p-2 rounded-xl bg-white border border-slate-100 text-xs text-slate-700"
                         >
-                          {stop.order}
-                        </span>
-                        <span className="font-medium flex-1 truncate">{stop.name}</span>
-                        <span className="text-[10px] text-slate-400 shrink-0">
-                          {stop.district}
-                        </span>
-                      </div>
-                    ))}
+                          <span
+                            className="w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-bold text-white shrink-0"
+                            style={{ backgroundColor: route.color }}
+                          >
+                            {stop.order}
+                          </span>
+                          <div className="flex-1 min-w-0">
+                            <span className="font-semibold block truncate text-slate-800">
+                              {stop.name}
+                            </span>
+                            <span className="text-[10px] text-slate-400">
+                              {stop.district}
+                            </span>
+                          </div>
+
+                          {nextEta ? (
+                            <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md tabular-nums whitespace-nowrap shrink-0">
+                              ~{nextEta.etaMinutes} min
+                            </span>
+                          ) : (
+                            <span className="text-[10px] text-slate-400 whitespace-nowrap shrink-0">
+                              Sin bus cerca
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
 
                   <button
@@ -166,7 +188,7 @@ export const RoutesCatalog: React.FC = () => {
                       e.stopPropagation();
                       setActiveTab('map');
                     }}
-                    className="w-full mt-2 py-2 px-3 bg-sky-600 hover:bg-sky-700 text-white rounded-xl font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors"
+                    className="w-full min-h-[44px] mt-2 py-2.5 px-3 bg-sky-600 hover:bg-sky-700 text-white rounded-xl font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors"
                   >
                     <span>Ver Trazado Completo en el Mapa</span>
                     <ChevronRight className="w-4 h-4" />

@@ -2,92 +2,132 @@ import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { EnrutaLogo } from './EnrutaLogo';
 import {
-  Users,
-  Bus,
-  Shield,
-  LogOut,
-  Radio,
+  Map,
+  Calculator,
+  Route,
+  Gauge,
+  Compass,
   ArrowLeftRight,
+  Code2,
+  Ticket,
 } from 'lucide-react';
 
 export const Header: React.FC = () => {
   const {
-    currentUser,
     currentRole,
+    currentUser,
+    isGuest,
+    activeTab,
+    setActiveTab,
     logout,
     myDriverBus,
+    buses,
+    tickets,
   } = useApp();
 
-  const roleConfigs = {
-    pasajero: {
-      label: 'Modo Pasajero',
-      badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-      icon: <Users className="w-3.5 h-3.5 text-emerald-600" />,
-      subtext: 'Arequipa Urbana',
+  const passengerTabs = [
+    { id: 'map', label: 'Mapa en Vivo', icon: <Map className="w-4 h-4" /> },
+    { id: 'plan', label: 'Calcular Tarifa', icon: <Calculator className="w-4 h-4" /> },
+    { id: 'routes', label: 'Rutas SIT', icon: <Route className="w-4 h-4" /> },
+    {
+      id: 'tickets',
+      label: tickets.length > 0 && !isGuest ? `Mis Viajes (${tickets.length})` : 'Mis Viajes',
+      icon: <Ticket className="w-4 h-4" />,
     },
-    conductor: {
-      label: 'Cabina del Conductor',
-      badgeClass: 'bg-sky-50 text-sky-700 border-sky-200',
-      icon: <Bus className="w-3.5 h-3.5 text-sky-600" />,
-      subtext: `Unidad ${myDriverBus.plate} (${myDriverBus.routeCode})`,
-    },
-    admin: {
-      label: 'Consola Administrativa',
-      badgeClass: 'bg-slate-100 text-slate-800 border-slate-300',
-      icon: <Shield className="w-3.5 h-3.5 text-slate-700" />,
-      subtext: 'Supervisión SIT',
-    },
-  }[currentRole];
+  ];
+
+  const driverTabs = [
+    { id: 'hud', label: 'Cabina / HUD', icon: <Gauge className="w-4 h-4" /> },
+    { id: 'map', label: 'Mapa de Flota', icon: <Compass className="w-4 h-4" /> },
+  ];
+
+  const desktopTabs =
+    currentRole === 'pasajero'
+      ? passengerTabs
+      : currentRole === 'conductor'
+      ? driverTabs
+      : [];
+
+  const onlineBusesCount = buses.filter((b) => b.isOnline).length;
+
+  const roleContextText =
+    currentRole === 'pasajero'
+      ? isGuest
+        ? `Consulta sin cuenta · ${onlineBusesCount} unidades en ruta`
+        : `${currentUser.name.split(' ')[0]} · ${onlineBusesCount} unidades en ruta`
+      : currentRole === 'conductor'
+      ? `Conductor · ${myDriverBus.plate} (${myDriverBus.routeCode})`
+      : 'Administración SIT Arequipa';
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
-      <div className="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-3">
-        {/* Logo and Brand */}
-        <div className="flex items-center gap-3">
-          <EnrutaLogo size="md" showTagline={true} />
+    <header className="sticky top-0 z-40 w-full h-14 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shrink-0">
+      <div className="max-w-7xl mx-auto h-full px-3 sm:px-6 flex items-center justify-between gap-3 sm:gap-6">
+        {/* Zone 1: Brand Wordmark (single line, clean) */}
+        <div className="flex items-center gap-3 shrink-0">
+          <EnrutaLogo size="sm" showTagline={false} />
         </div>
 
-        {/* Current Active Role Badge */}
-        <div className="flex items-center gap-2">
-          <div
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-bold ${roleConfigs.badgeClass}`}
+        {/* Zone 2: Desktop & Tablet Navigation (Hidden on mobile — mobile uses BottomNav) */}
+        {desktopTabs.length > 0 ? (
+          <nav
+            aria-label="Navegación principal"
+            className="hidden md:flex items-center gap-1 p-1 bg-slate-100 rounded-xl shrink-0"
           >
-            {roleConfigs.icon}
-            <div className="flex flex-col text-left leading-none">
-              <span>{roleConfigs.label}</span>
-              <span className="text-[10px] opacity-75 font-normal">
-                {roleConfigs.subtext}
-              </span>
-            </div>
+            {desktopTabs.map((tab) => {
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all duration-150 ${
+                    isActive
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <span className={isActive ? 'text-emerald-600' : 'text-slate-400'}>
+                    {tab.icon}
+                  </span>
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        ) : (
+          <div className="hidden md:flex items-center text-xs font-medium text-slate-500 whitespace-nowrap">
+            Consola Central · Supervisión y Tarifas SIT
           </div>
+        )}
 
-          {/* Telemetry live status */}
-          <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1.5 bg-emerald-50 border border-emerald-200 rounded-xl text-[11px] text-emerald-800 font-semibold">
-            <Radio className="w-3 h-3 text-emerald-600 animate-pulse" />
-            <span>SIT Conectado</span>
-          </div>
-        </div>
+        {/* Zone 3: Right Context & Actions (Compact so mobile never overflows) */}
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="hidden lg:inline-block text-xs font-medium text-slate-500 whitespace-nowrap mr-1">
+            {roleContextText}
+          </span>
 
-        {/* User Profile and Logout Button */}
-        <div className="flex items-center gap-2">
-          <div className="hidden sm:flex flex-col text-right leading-none">
-            <span className="font-bold text-slate-900 text-xs truncate max-w-[120px]">
-              {currentUser.name}
-            </span>
-            <span className="text-[10px] text-slate-400 capitalize">
-              {currentUser.role}
-            </span>
-          </div>
+          <a
+            href="/api/docs"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Documentación interactiva Swagger API"
+            className="h-9 sm:h-9 px-2.5 sm:px-3 inline-flex items-center justify-center gap-1.5 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all"
+          >
+            <Code2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+            <span className="sm:hidden">API</span>
+            <span className="hidden sm:inline">Swagger API</span>
+          </a>
 
-          {/* Logout / Switch Role Button */}
           <button
             onClick={logout}
-            title="Cerrar sesión y cambiar de perfil"
-            className="flex items-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 rounded-xl font-bold text-xs transition-all border border-slate-200"
+            title={isGuest ? 'Iniciar sesión con cuenta' : 'Cambiar de perfil o cerrar sesión'}
+            className={`h-9 min-w-[40px] px-2.5 sm:px-3 inline-flex items-center justify-center gap-1.5 active:scale-95 rounded-xl font-semibold text-xs whitespace-nowrap shrink-0 border transition-all ${
+              isGuest
+                ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600'
+                : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'
+            }`}
           >
-            <ArrowLeftRight className="w-3.5 h-3.5 text-slate-500" />
-            <span className="hidden sm:inline">Cambiar Rol</span>
-            <LogOut className="w-3.5 h-3.5 sm:hidden" />
+            <ArrowLeftRight className={`w-3.5 h-3.5 shrink-0 ${isGuest ? 'text-white' : 'text-slate-500'}`} />
+            <span className="hidden sm:inline">{isGuest ? 'Iniciar Sesión' : 'Cambiar Rol'}</span>
           </button>
         </div>
       </div>

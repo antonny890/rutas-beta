@@ -8,7 +8,7 @@ import { AppProvider, useApp } from './context/AppContext';
 import { Header } from './components/common/Header';
 import { BottomNav } from './components/common/BottomNav';
 import { ToastContainer } from './components/common/ToastContainer';
-import { AuthModal } from './components/auth/AuthModal';
+import { RegisterDriverModal } from './components/auth/RegisterDriverModal';
 import { LoginScreen } from './components/auth/LoginScreen';
 import { PassengerView } from './components/passenger/PassengerView';
 import { DriverView } from './components/driver/DriverView';
@@ -17,47 +17,45 @@ import { AdminView } from './components/admin/AdminView';
 const MainLayout: React.FC = () => {
   const { isAuthenticated, currentRole, activeTab } = useApp();
 
-  // If user hasn't logged in, show the 2-option selection portal (Pasajero / Conductor)
   if (!isAuthenticated) {
     return (
       <>
         <LoginScreen />
         <ToastContainer />
-        <AuthModal />
+        <RegisterDriverModal />
       </>
     );
   }
 
   return (
-    <div className="h-screen max-h-screen w-screen overflow-hidden bg-slate-50 flex flex-col antialiased text-slate-900">
-      {/* Universal Header with Logo and Active Role Status */}
+    <div className="h-[100dvh] max-h-[100dvh] w-full overflow-hidden bg-slate-50 flex flex-col antialiased text-slate-900">
       <Header />
 
-      {/* Main Role-Specific Workspace - strict full height */}
-      <main className="flex-1 relative w-full h-full overflow-hidden flex flex-col">
+      <main className="flex-1 min-h-0 relative w-full overflow-hidden flex flex-col">
         {currentRole === 'pasajero' && <PassengerView />}
 
         {currentRole === 'conductor' && (
-          <div className="flex-1 w-full h-full overflow-y-auto">
-            {activeTab === 'map' ? <PassengerView /> : <DriverView />}
+          <div className="flex-1 min-h-0 w-full flex flex-col overflow-hidden pb-16 md:pb-0">
+            {activeTab === 'map' ? (
+              <PassengerView />
+            ) : (
+              <div className="flex-1 overflow-y-auto">
+                <DriverView />
+              </div>
+            )}
           </div>
         )}
 
         {currentRole === 'admin' && (
-          <div className="flex-1 w-full h-full overflow-y-auto">
+          <div className="flex-1 min-h-0 w-full overflow-y-auto">
             <AdminView />
           </div>
         )}
       </main>
 
-      {/* Mobile Ergonomic Bottom Navigation (UI-01) */}
       <BottomNav />
-
-      {/* Snackbars / Toast Notifications */}
       <ToastContainer />
-
-      {/* Authentication and Driver Registration Modal */}
-      <AuthModal />
+      <RegisterDriverModal />
     </div>
   );
 };

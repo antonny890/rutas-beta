@@ -3,28 +3,16 @@ import { useApp } from '../../context/AppContext';
 import { ArequipaMap } from '../map/ArequipaMap';
 import { TripPlanner } from './TripPlanner';
 import { RoutesCatalog } from './RoutesCatalog';
+import { TicketsView } from './TicketsView';
 import { BusDetailModal } from './BusDetailModal';
-import {
-  Map as MapIcon,
-  Calculator,
-  Route as RouteIcon,
-  ChevronDown,
-  ChevronUp,
-  X,
-  Sparkles,
-  Layers,
-  Info,
-} from 'lucide-react';
+import { ChevronUp, ChevronDown, Map as MapIcon, X } from 'lucide-react';
 
 export const PassengerView: React.FC = () => {
-  const { activeTab, setActiveTab, selectedBus, setSelectedBus, showToast, buses } = useApp();
+  const { activeTab, setActiveTab, selectedBus, setSelectedBus, showToast } = useApp();
 
-  // Coordinates picked from map or presets
   const [originCoords, setOriginCoords] = useState<[number, number] | null>([-16.3988, -71.5369]);
   const [destinationCoords, setDestinationCoords] = useState<[number, number] | null>([-16.4162, -71.5165]);
   const [mapPickType, setMapPickType] = useState<'origin' | 'destination' | null>(null);
-
-  // Floating panel visibility on mobile & desktop
   const [isPanelMinimized, setIsPanelMinimized] = useState<boolean>(false);
 
   const handleStartMapPick = (type: 'origin' | 'destination') => {
@@ -41,76 +29,75 @@ export const PassengerView: React.FC = () => {
   const handlePointSelectFromMap = (lat: number, lng: number, type: 'origin' | 'destination') => {
     if (type === 'origin') {
       setOriginCoords([lat, lng]);
-      showToast(`Punto de origen (A) ubicado en: ${lat.toFixed(4)}, ${lng.toFixed(4)}`, 'success');
+      showToast(`Origen (A) fijado en: ${lat.toFixed(4)}, ${lng.toFixed(4)}`, 'success');
     } else {
       setDestinationCoords([lat, lng]);
-      showToast(`Punto de destino (B) ubicado en: ${lat.toFixed(4)}, ${lng.toFixed(4)}`, 'success');
+      showToast(`Destino (B) fijado en: ${lat.toFixed(4)}, ${lng.toFixed(4)}`, 'success');
     }
     setMapPickType(null);
-    setIsPanelMinimized(false); // Reopen panel so user sees the updated fare
+    setIsPanelMinimized(false);
   };
+
+  if (activeTab === 'tickets') {
+    return (
+      <div className="relative w-full flex-1 min-h-0 overflow-y-auto bg-slate-50 pb-20 md:pb-6">
+        <TicketsView />
+      </div>
+    );
+  }
 
   const isToolActive = activeTab === 'plan' || activeTab === 'routes';
 
   return (
-    <div className="relative w-full h-[calc(100dvh-60px)] sm:h-[calc(100dvh-64px)] flex flex-col overflow-hidden bg-slate-100">
-      {/* Top Floating View Switcher Bar (SRS UI-01: Quick view access) */}
-      <div className="absolute top-3 left-3 z-30 max-w-[calc(100%-80px)] sm:max-w-none">
-        <div className="bg-white/95 backdrop-blur-md p-1 rounded-2xl shadow-xl border border-slate-200/90 flex items-center gap-1">
-          <button
-            onClick={() => {
-              setActiveTab('map');
-              setIsPanelMinimized(false);
-            }}
-            className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all ${
-              activeTab === 'map'
-                ? 'bg-slate-900 text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-            }`}
-          >
-            <MapIcon className="w-4 h-4 text-emerald-400" />
-            <span className="hidden sm:inline">Mapa en Vivo</span>
-            <span className="sm:hidden">Mapa</span>
-            <span className="px-1.5 py-0.2 bg-emerald-500/20 text-emerald-600 rounded-full text-[10px] font-mono">
-              {buses.length}
+    <div className="relative w-full flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden bg-slate-100 pb-16 md:pb-0">
+      {/* Tool Sidebar on Desktop / Full-Height View on Mobile when Plan or Routes tab active */}
+      {isToolActive && !isPanelMinimized && (
+        <aside className="relative z-20 w-full md:w-[400px] lg:w-[430px] shrink-0 h-full bg-white md:border-r border-slate-200 flex flex-col overflow-hidden">
+          {/* Mobile quick header bar inside tool pane to peek at map */}
+          <div className="md:hidden flex items-center justify-between px-4 py-2 bg-slate-50 border-b border-slate-200 shrink-0">
+            <span className="text-xs font-semibold text-slate-600">
+              {activeTab === 'plan' ? 'Calculadora de Tarifa' : 'Catálogo de Rutas SIT'}
             </span>
-          </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={() => setIsPanelMinimized(true)}
+                className="min-h-[36px] px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 flex items-center gap-1 active:scale-95"
+              >
+                <MapIcon className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Ver mapa</span>
+              </button>
+              <button
+                onClick={() => setActiveTab('map')}
+                aria-label="Cerrar panel"
+                className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
 
-          <button
-            onClick={() => {
-              setActiveTab('plan');
-              setIsPanelMinimized(false);
-            }}
-            className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all ${
-              activeTab === 'plan'
-                ? 'bg-emerald-600 text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-            }`}
-          >
-            <Calculator className="w-4 h-4" />
-            <span>Calcular Tarifa</span>
-          </button>
+          <div className="flex-1 min-h-0 overflow-y-auto">
+            {activeTab === 'plan' ? (
+              <TripPlanner
+                onStartMapPick={handleStartMapPick}
+                originCoords={originCoords}
+                destinationCoords={destinationCoords}
+                setOriginCoords={setOriginCoords}
+                setDestinationCoords={setDestinationCoords}
+              />
+            ) : (
+              <RoutesCatalog />
+            )}
+          </div>
+        </aside>
+      )}
 
-          <button
-            onClick={() => {
-              setActiveTab('routes');
-              setIsPanelMinimized(false);
-            }}
-            className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all ${
-              activeTab === 'routes'
-                ? 'bg-sky-600 text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-            }`}
-          >
-            <RouteIcon className="w-4 h-4" />
-            <span className="hidden sm:inline">Rutas y Paraderos</span>
-            <span className="sm:hidden">Rutas</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Hero Map Layer - ALWAYS MOUNTED AND VISIBLE */}
-      <div className="absolute inset-0 w-full h-full z-10">
+      {/* Main Live Map Viewport (Always mounted for instant map visibility on Desktop & Mobile Map tab) */}
+      <div
+        className={`relative flex-1 min-h-0 h-full ${
+          isToolActive && !isPanelMinimized ? 'hidden md:block' : 'block'
+        }`}
+      >
         <ArequipaMap
           interactivePointSelection={mapPickType !== null}
           onPointSelect={handlePointSelectFromMap}
@@ -118,83 +105,34 @@ export const PassengerView: React.FC = () => {
           originCoords={originCoords}
           destinationCoords={destinationCoords}
         />
-      </div>
 
-      {/* Floating Side Panel for Desktop / Bottom Sheet for Mobile (When tools active) */}
-      {isToolActive && (
-        <div
-          className={`absolute z-20 transition-all duration-300 ease-out ${
-            isPanelMinimized
-              ? 'bottom-20 left-4 right-4 md:right-auto md:bottom-6 md:left-4 md:w-80'
-              : 'bottom-16 sm:bottom-0 left-0 right-0 md:top-16 md:bottom-4 md:left-4 md:right-auto md:w-[440px] max-h-[70vh] md:max-h-none'
-          }`}
-        >
-          {isPanelMinimized ? (
-            /* Minimized Bar: Lets user see the map while easily re-opening the calculator */
-            <div className="bg-slate-900/95 backdrop-blur-md text-white p-3 rounded-2xl shadow-2xl border border-slate-700 flex items-center justify-between">
-              <div className="flex items-center gap-2 text-xs">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-                <span className="font-semibold">
-                  {activeTab === 'plan' ? 'Calculadora Activa' : 'Catálogo de Rutas'}
-                </span>
-              </div>
+        {/* Compact Re-open Bar when user minimized the tool panel to inspect or tap the map */}
+        {isToolActive && isPanelMinimized && (
+          <div className="absolute bottom-4 left-3 right-16 sm:right-auto sm:w-80 z-30">
+            <div className="bg-slate-900/95 backdrop-blur-md text-white px-3.5 py-2.5 rounded-2xl shadow-xl border border-slate-700 flex items-center justify-between gap-3">
+              <span className="text-xs font-medium truncate">
+                {mapPickType
+                  ? `Toca el mapa para fijar ${mapPickType === 'origin' ? 'Origen (A)' : 'Destino (B)'}`
+                  : activeTab === 'plan'
+                  ? 'Calculadora minimizada'
+                  : 'Catálogo minimizado'}
+              </span>
               <button
-                onClick={() => setIsPanelMinimized(false)}
-                className="px-3 py-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl transition-colors flex items-center gap-1"
+                onClick={() => {
+                  setMapPickType(null);
+                  setIsPanelMinimized(false);
+                }}
+                className="min-h-[36px] px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-xl whitespace-nowrap shrink-0 flex items-center gap-1 transition-colors"
               >
-                <span>Abrir Panel</span>
-                <ChevronUp className="w-4 h-4" />
+                <span>Volver</span>
+                {mapPickType ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}
               </button>
             </div>
-          ) : (
-            /* Expanded Tool Panel */
-            <div className="bg-white/95 backdrop-blur-xl border border-slate-200/90 rounded-t-3xl md:rounded-3xl shadow-2xl flex flex-col h-full overflow-hidden">
-              {/* Top Handle / Minimize Bar */}
-              <div className="flex items-center justify-between px-4 py-2 bg-slate-50 border-b border-slate-100">
-                <div className="flex items-center gap-2">
-                  <div className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-                  <span className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
-                    {activeTab === 'plan' ? 'Tarifador por Distancia' : 'Catálogo SIT'}
-                  </span>
-                </div>
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={() => setIsPanelMinimized(true)}
-                    title="Minimizar panel para ver el mapa completo"
-                    className="p-1 text-slate-500 hover:text-slate-800 hover:bg-slate-200/60 rounded-lg text-xs font-semibold flex items-center gap-1 px-2"
-                  >
-                    <span>Ver mapa</span>
-                    <ChevronDown className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => setActiveTab('map')}
-                    className="p-1 text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 rounded-lg"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
+          </div>
+        )}
+      </div>
 
-              {/* Tool Content */}
-              <div className="flex-1 overflow-y-auto">
-                {activeTab === 'plan' ? (
-                  <TripPlanner
-                    onStartMapPick={handleStartMapPick}
-                    originCoords={originCoords}
-                    destinationCoords={destinationCoords}
-                    setOriginCoords={setOriginCoords}
-                    setDestinationCoords={setDestinationCoords}
-                  />
-                ) : (
-                  <RoutesCatalog />
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Selected Bus Modal */}
+      {/* Selected Bus Detail Drawer/Modal */}
       {selectedBus && (
         <BusDetailModal
           bus={selectedBus}
