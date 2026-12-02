@@ -208,15 +208,15 @@ export const DriverView: React.FC = () => {
       </div>
 
       {/* Service Control + Road Safety Speed Lock (< 5 km/h) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-              <Route className="w-4 h-4 text-sky-600" />
-              <span>Control de Jornada y Ruta</span>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+        <div className="min-w-0 overflow-hidden bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs flex flex-col justify-between gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5 min-w-0 truncate">
+              <Route className="w-4 h-4 text-sky-600 shrink-0" />
+              <span className="truncate">Control de Jornada y Ruta</span>
             </span>
             <span
-              className={`text-[11px] font-bold px-2.5 py-0.5 rounded-lg border ${
+              className={`text-[11px] font-bold px-2.5 py-0.5 rounded-lg border whitespace-nowrap shrink-0 ${
                 isDriverInService
                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                   : 'bg-slate-100 text-slate-600 border-slate-200'
@@ -226,12 +226,12 @@ export const DriverView: React.FC = () => {
             </span>
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-2">
+          <div className="flex flex-col gap-2 min-w-0">
             <select
               value={selectedServiceRouteId}
               onChange={(e) => setSelectedServiceRouteId(e.target.value)}
               disabled={isDriverInService}
-              className="flex-1 min-h-[44px] px-3 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl text-slate-800 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-sky-500"
+              className="w-full min-w-0 max-w-full truncate min-h-[42px] px-3 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl text-slate-800 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-sky-500"
             >
               {activeRoutes.map((r) => (
                 <option key={r.id} value={r.id}>
@@ -243,7 +243,7 @@ export const DriverView: React.FC = () => {
             <button
               type="button"
               onClick={() => setDriverServiceState(!isDriverInService, selectedServiceRouteId)}
-              className={`min-h-[44px] px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-all ${
+              className={`w-full min-h-[44px] px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-all ${
                 isDriverInService
                   ? 'bg-rose-600 hover:bg-rose-700 text-white'
                   : 'bg-emerald-600 hover:bg-emerald-700 text-white'
@@ -251,12 +251,12 @@ export const DriverView: React.FC = () => {
             >
               {isDriverInService ? (
                 <>
-                  <Square className="w-3.5 h-3.5 fill-current" />
+                  <Square className="w-3.5 h-3.5 fill-current shrink-0" />
                   <span>Finalizar Servicio</span>
                 </>
               ) : (
                 <>
-                  <Play className="w-3.5 h-3.5 fill-current" />
+                  <Play className="w-3.5 h-3.5 fill-current shrink-0" />
                   <span>Iniciar Servicio</span>
                 </>
               )}
@@ -265,14 +265,14 @@ export const DriverView: React.FC = () => {
         </div>
 
         {/* Road Safety Control (< 5 km/h) */}
-        <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-emerald-600" />
-              <span>Seguridad Vial del Contador</span>
+        <div className="min-w-0 overflow-hidden bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs flex flex-col justify-between gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5 min-w-0 truncate">
+              <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span className="truncate">Seguridad Vial del Contador</span>
             </span>
             <span
-              className={`text-[11px] font-bold px-2.5 py-0.5 rounded-lg border ${
+              className={`text-[11px] font-bold px-2.5 py-0.5 rounded-lg border whitespace-nowrap shrink-0 ${
                 isVehicleStopped
                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                   : 'bg-amber-50 text-amber-800 border-amber-200'
@@ -282,29 +282,37 @@ export const DriverView: React.FC = () => {
             </span>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              const nextStopped = !isVehicleStopped;
-              setIsVehicleStopped(nextStopped);
-              setCapacityAlert(null);
-              showToast(
-                nextStopped
-                  ? 'Unidad detenida en paradero: contador de pasajeros habilitado.'
-                  : 'Unidad en marcha: contador bloqueado por seguridad vial.',
-                nextStopped ? 'info' : 'warning'
-              );
-            }}
-            className={`w-full min-h-[44px] px-4 py-2 rounded-xl text-xs font-bold border transition-all ${
-              isVehicleStopped
-                ? 'bg-slate-900 hover:bg-slate-800 text-white border-slate-900'
-                : 'bg-amber-500 hover:bg-amber-600 text-white border-amber-500'
-            }`}
-          >
-            {isVehicleStopped
-              ? 'Cambiar a Estado "En Marcha" (Bloquea Contador)'
-              : 'Detener en Paradero (< 5 km/h) para Contar'}
-          </button>
+          <div className="space-y-2">
+            <p className="text-[11px] text-slate-500 leading-relaxed">
+              {isVehicleStopped
+                ? 'Unidad detenida en paradero: el registro de pasajeros está habilitado.'
+                : 'Unidad en movimiento: el contador queda bloqueado por seguridad vial.'}
+            </p>
+
+            <button
+              type="button"
+              onClick={() => {
+                const nextStopped = !isVehicleStopped;
+                setIsVehicleStopped(nextStopped);
+                setCapacityAlert(null);
+                showToast(
+                  nextStopped
+                    ? 'Unidad detenida en paradero: contador de pasajeros habilitado.'
+                    : 'Unidad en marcha: contador bloqueado por seguridad vial.',
+                  nextStopped ? 'info' : 'warning'
+                );
+              }}
+              className={`w-full min-h-[44px] px-4 py-2 rounded-xl text-xs font-bold border transition-all ${
+                isVehicleStopped
+                  ? 'bg-slate-900 hover:bg-slate-800 text-white border-slate-900'
+                  : 'bg-amber-500 hover:bg-amber-600 text-white border-amber-500'
+              }`}
+            >
+              {isVehicleStopped
+                ? 'Cambiar a Estado "En Marcha" (Bloquea Contador)'
+                : 'Detener en Paradero (< 5 km/h) para Contar'}
+            </button>
+          </div>
         </div>
       </div>
 
