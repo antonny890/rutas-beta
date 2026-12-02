@@ -151,6 +151,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const key = u.email.toLowerCase();
       if (key === 'admin@enruta.pe') {
         mergedMap.set(key, { ...u, password: u.password || 'enruta2026', role: 'admin' });
+      } else if (u.role === 'conductor' && (!u.password || u.password === 'conductor2026')) {
+        mergedMap.set(key, { ...u, password: 'enruta2026' });
       } else {
         mergedMap.set(key, u);
       }
