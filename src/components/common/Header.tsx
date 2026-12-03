@@ -8,7 +8,6 @@ import {
   Gauge,
   Compass,
   ArrowLeftRight,
-  Code2,
   Ticket,
 } from 'lucide-react';
 
@@ -104,18 +103,6 @@ export const Header: React.FC = () => {
           <span className="hidden lg:inline-block text-xs font-medium text-slate-500 whitespace-nowrap mr-1">
             {roleContextText}
           </span>
-
-          <a
-            href="/api/docs"
-            target="_blank"
-            rel="noopener noreferrer"
-            title="Documentación interactiva Swagger API"
-            className="h-9 sm:h-9 px-2.5 sm:px-3 inline-flex items-center justify-center gap-1.5 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all"
-          >
-            <Code2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-            <span className="sm:hidden">API</span>
-            <span className="hidden sm:inline">Swagger API</span>
-          </a>
 
           <button
             onClick={logout}
